@@ -1,0 +1,117 @@
+name: Build Android APK and Windows EXE
+
+on:
+  workflow_dispatch:
+    inputs:
+      cloud_url:
+        description: 'Live Cloud App URL (optional, embeds cloud URL in EXE/APK)'
+        required: false
+        default: ''
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies & build web bundle
+        run: |
+          npm ci
+          npm run build
+
+      - name: Configure Capacitor Android
+        run: |
+          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          npx cap add android || true
+          npx cap sync android
+
+      - name: Build Android APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../Al-Hawza-Android.apk
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Al-Hawza-Android-APK
+          path: Al-Hawza-Android.apk
+
+  build-windows-exe:
+    name: Build Windows EXE
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install web dependencies & build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Prepare Electron bundle
+        shell: pwsh
+        run: |
+          if (Test-Path electron/dist) { Remove-Item -Recurse -Force electron/dist }
+          Copy-Item -Recurse -Force dist electron/dist
+          $cloudUrl = "${{ github.event.inputs.cloud_url }}"
+          if ($cloudUrl) {
+            @{ cloudUrl = $cloudUrl } | ConvertTo-Json | Set-Content -Encoding UTF8 electron/app-config.json
+          } else {
+            '{}' | Set-Content -Encoding UTF8 electron/app-config.json
+          }
+
+      - name: Build Windows Setup & Portable EXE
+        working-directory: electron
+        run: |
+          npm install
+          npm run dist:win
+
+      - name: Upload Windows EXE artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Al-Hawza-Windows-EXE
+          path: electron/release/*.exe
+
+  publish-release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-android-apk, build-windows-exe]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+
+      - name: Create Release with Direct APK & EXE Links
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release-files/Al-Hawza-Android-APK/*.apk
+            release-files/Al-Hawza-Windows-EXE/*.exe

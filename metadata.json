@@ -1,0 +1,8 @@
+{
+  "name": "Remix نظام إدارة شؤون الحوزة العلمية",
+  "description": "نظام متكامل لإدارة المستويات العلمية، المواد، العلامات، الحضور والغياب، وإصدار الإفادات والكشوف الرسمية للحوزة العلمية، مصمم بواجهة عربية متوافقة مع أندرويد.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "name": "al-hawza-al-ilmiyya-desktop",
+  "version": "2.1.0",
+  "description": "برنامج سطح المكتب لنظام ويندوز — الحوزة العلمية",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis portable"
+  },
+  "build": {
+    "appId": "org.hawza.ilmiyya.desktop",
+    "productName": "الحوزة العلمية",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "app-config.json",
+      "dist/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "Al-Hawza-Windows-${target}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "الحوزة العلمية"
+    }
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
+  }
+}
